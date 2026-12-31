@@ -1,0 +1,48 @@
+{
+  "G01": [
+    "images/G01a.jpg",
+    "images/G01b.jpg",
+    "images/G01c.jpg",
+    "images/G01d.jpg",
+    "images/G01e.jpg"
+  ],
+  "G02": [
+    "images/G02a.jpg",
+    "images/G02b.jpg",
+    "images/G02c.jpg",
+    "images/G02d.jpg"
+  ],
+  "G03": [
+    "images/G03a.jpg",
+    "images/G03b.jpg",
+    "images/G03c.jpg",
+    "images/G03d.jpg",
+    "images/G03e.jpg"
+  ],
+  "G04": [
+    "images/G04a.jpg",
+    "images/G04b.jpg",
+    "images/G04c.jpg",
+    "images/G04d.jpg",
+    "images/G04e.jpg"
+  ],
+  "G05": [
+    "images/G05a.jpg",
+    "images/G05b.jpg",
+    "images/G05c.jpg",
+    "images/G05d.jpg",
+    "images/G05e.jpg"
+  ],
+  "G06": [
+    "images/G06a.jpg",
+    "images/G06b.jpg",
+    "images/G06c.jpg",
+    "images/G06d.jpg"
+  ],
+  "G07": [
+    "images/G07a.jpg",
+    "images/G07b.jpg",
+    "images/G07c.jpg",
+    "images/G07d.jpg"
+  ]
+}

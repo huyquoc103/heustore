@@ -19,8 +19,9 @@ window.SHOP_CONFIG = {
   PRODUCT_TAB: "San_Pham",
 
   // ---- Quy tắc ảnh cục bộ theo mã giày ----
-  // Đặt ảnh trong thư mục images/ dạng <Mã>a.jpg .. <Mã>e.jpg (VD: G01a.jpg .. G01e.jpg)
+  // Đặt ảnh vào images/ rồi bấm đúp cap-nhat-anh.bat để chuẩn hóa tên + xuất images/manifest.json
   IMAGE_DIR: "images",
+  IMAGE_MANIFEST: "images/manifest.json",
   IMAGE_SUFFIXES: ["a", "b", "c", "d", "e"],
   IMAGE_EXT: ".jpg",
 

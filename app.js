@@ -7,8 +7,9 @@
 
   const CFG = window.SHOP_CONFIG || {};
   const PAGE_SIZE = CFG.PAGE_SIZE || 24;
-  const CACHE_KEY = "shoe_catalog_cache_v4";
+  const CACHE_KEY = "shoe_catalog_cache_v5";
   const IMAGE_DIR = String(CFG.IMAGE_DIR || "images").replace(/\/+$/, "");
+  const IMAGE_MANIFEST = String(CFG.IMAGE_MANIFEST || `${IMAGE_DIR}/manifest.json`);
   const IMAGE_SUFFIXES = Array.isArray(CFG.IMAGE_SUFFIXES) && CFG.IMAGE_SUFFIXES.length
     ? CFG.IMAGE_SUFFIXES
     : ["a", "b", "c", "d", "e"];
@@ -27,10 +28,13 @@
     inStockOnly: false,
     current: null,       // sản phẩm đang xem
     selectedSize: "",
-    gallery: [],         // danh sách ảnh thực tế tồn tại của sản phẩm đang mở
+    gallery: [],         // danh sách đường dẫn ảnh sạch (không gắn ?v=) để tải file đúng tên
     galleryIdx: 0,       // chỉ số ảnh đang xem trong gallery
     galleryToken: 0,     // chống ghi đè khi đổi modal nhanh
     galleryCache: new Map(), // nhớ kết quả dò ảnh theo mã trong phiên
+    manifestMap: new Map(),  // khóa mã chuẩn hóa -> mảng ảnh từ images/manifest.json
+    manifestLoaded: false,
+    manifestVer: "",     // dấu vân tay phiên bản manifest để tránh cache ảnh cũ khi render
     orderProduct: null,  // sản phẩm trong popup đặt hàng (null = nhắn tin chung)
     lastOrderText: "",
     sending: false
@@ -78,13 +82,84 @@
     return /^https?:\/\//i.test(url);
   }
 
+  // Khóa so khớp mã không phân biệt hoa/thường & bỏ số 0 dư:
+  // "G01" == "g01" == "G1" == "G001" -> "G1"
+  // "G11" == "g11" == "G011" -> "G11" (không bao giờ nhầm G1 với G10!)
+  function canonicalCodeKey(code) {
+    const cleaned = norm(code).replace(/[\s_-]+/g, "").toUpperCase();
+    const m = cleaned.match(/^([A-Z]+)(\d+)$/);
+    if (!m) return cleaned;
+    return m[1] + String(parseInt(m[2], 10));
+  }
+
+  // Tên mã chuẩn tối thiểu 2 chữ số để tạo đường dẫn file dự phòng: "g1" -> "G01", "g011" -> "G11", "G100" -> "G100"
+  function standardFileCode(code) {
+    const cleaned = norm(code).replace(/[\s_-]+/g, "").toUpperCase();
+    const m = cleaned.match(/^([A-Z]+)(\d+)$/);
+    if (!m) return cleaned;
+    const num = parseInt(m[2], 10);
+    return m[1] + (num < 100 ? String(num).padStart(2, "0") : String(num));
+  }
+
+  // Thêm tham số ?v=<hash> khi hiển thị ảnh cục bộ để tránh cache cũ, nhưng giữ nguyên link gốc sạch khi tải file
+  function renderImgUrl(url) {
+    if (!url || /^data:/i.test(url) || isExternalImageUrl(url) || !state.manifestVer) return url;
+    return url + (url.includes("?") ? "&" : "?") + "v=" + state.manifestVer;
+  }
+
+  function hashText(str) {
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return (h >>> 0).toString(36);
+  }
+
+  async function loadImageManifest() {
+    try {
+      const sep = IMAGE_MANIFEST.includes("?") ? "&" : "?";
+      const res = await fetch(`${IMAGE_MANIFEST}${sep}v=${Date.now()}`, { cache: "no-store" });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const text = await res.text();
+      const data = JSON.parse(text);
+      if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("Manifest không hợp lệ");
+
+      const map = new Map();
+      Object.keys(data).forEach((rawCode) => {
+        const arr = Array.isArray(data[rawCode])
+          ? data[rawCode].map((u) => norm(u).replace(/\\/g, "/")).filter(Boolean)
+          : [];
+        if (!arr.length) return;
+        const key = canonicalCodeKey(rawCode);
+        if (!map.has(key)) map.set(key, arr);
+        else {
+          const merged = map.get(key).slice();
+          arr.forEach((u) => { if (!merged.includes(u)) merged.push(u); });
+          map.set(key, merged);
+        }
+      });
+      state.manifestMap = map;
+      state.manifestVer = hashText(text);
+      state.manifestLoaded = true;
+    } catch (err) {
+      console.warn("[Catalog] Không tải được manifest.json, dùng chế độ tự dò ảnh dự phòng:", err);
+      state.manifestMap = new Map();
+      state.manifestLoaded = false;
+    }
+  }
+
+  function getManifestImages(code) {
+    return state.manifestMap.get(canonicalCodeKey(code)) || [];
+  }
+
   function buildLocalCandidates(code) {
-    const safe = encodeURIComponent(code);
+    const safe = encodeURIComponent(standardFileCode(code));
     return IMAGE_SUFFIXES.map((s) => `${IMAGE_DIR}/${safe}${s}${IMAGE_EXT}`);
   }
 
   function buildLegacyFallback(code) {
-    return `${IMAGE_DIR}/${encodeURIComponent(code)}${IMAGE_EXT}`;
+    return `${IMAGE_DIR}/${encodeURIComponent(standardFileCode(code))}${IMAGE_EXT}`;
   }
 
   function probeImage(url) {
@@ -92,13 +167,14 @@
       const img = new Image();
       img.onload = () => resolve(true);
       img.onerror = () => resolve(false);
-      img.src = url;
+      img.src = renderImgUrl(url);
     });
   }
 
   async function resolveGalleryImages(p) {
     if (p.externalImages.length) return p.externalImages.slice();
-    if (state.galleryCache.has(p.code)) return state.galleryCache.get(p.code);
+    if (p.manifestImages.length) return p.manifestImages.slice();
+    if (state.galleryCache.has(p.codeKey)) return state.galleryCache.get(p.codeKey);
 
     const results = await Promise.all(
       p.localCandidates.map((url) => probeImage(url).then((ok) => (ok ? url : null)))
@@ -107,7 +183,7 @@
     if (!found.length && p.coverFallback && (await probeImage(p.coverFallback))) {
       found = [p.coverFallback];
     }
-    state.galleryCache.set(p.code, found);
+    state.galleryCache.set(p.codeKey, found);
     return found;
   }
 
@@ -174,9 +250,14 @@
       .filter(isExternalImageUrl);
 
     const code = norm(pick(raw, ["Mã"]));
+    const codeKey = canonicalCodeKey(code);
+    const manifestImages = externalImages.length ? [] : getManifestImages(code);
     const localCandidates = buildLocalCandidates(code);
     const coverFallback = buildLegacyFallback(code);
-    const coverUrl = externalImages[0] || localCandidates[0] || coverFallback;
+    // Nếu mã đã có trong manifest.json: dùng thẳng ảnh đầu tiên (không cần dò mù);
+    // Nếu chưa có trong manifest.json: giữ fallback dò <Mã>a.jpg -> <Mã>.jpg -> "Chưa có ảnh"
+    const coverUrl = externalImages[0] || manifestImages[0] || localCandidates[0] || coverFallback;
+    const useLegacyFallback = !externalImages.length && !manifestImages.length;
 
     const sizeTotal = sizes.reduce((t, s) => t + Math.max(0, s.stock), 0);
     const totalRaw = pick(raw, ["Tổng tồn"]);
@@ -189,13 +270,15 @@
 
     return {
       code,
+      codeKey,
       name: norm(pick(raw, ["Tên mẫu giày"])) || "Mẫu giày " + code,
       category: norm(pick(raw, ["Hãng / Loại"])) || "Khác",
       price: parseNumber(pick(raw, ["Giá (VNĐ)"])),
       externalImages,
+      manifestImages,
       localCandidates,
       coverUrl,
-      coverFallback: externalImages.length ? "" : coverFallback,
+      coverFallback: useLegacyFallback ? coverFallback : "",
       sizes,
       total,
       statusText,
@@ -258,6 +341,9 @@
   async function loadProducts() {
     showSkeleton();
     $("#errorState").classList.add("hidden");
+
+    // Luôn đọc images/manifest.json mới nhất trước (cache: "no-store")
+    await loadImageManifest();
 
     if (!API_KIND) {
       if (CFG.USE_DEMO_WHEN_NO_API !== false) {
@@ -347,8 +433,8 @@
 
   // ---------- Render ----------
   function cardHTML(p) {
-    const img = p.coverUrl || placeholderImg(p.code);
-    const fbAttr = p.coverFallback ? ` data-fb="${esc(p.coverFallback)}"` : "";
+    const img = p.coverUrl ? renderImgUrl(p.coverUrl) : placeholderImg(p.code);
+    const fbAttr = p.coverFallback ? ` data-fb="${esc(renderImgUrl(p.coverFallback))}"` : "";
     const sizes = p.sizes.map((s) => `<span class="${s.available ? "ok" : ""}">${esc(s.size)}</span>`).join("");
     return `
       <article class="card" data-code="${esc(p.code)}" tabindex="0">
@@ -424,7 +510,7 @@
     const n = imgs.length;
     state.galleryIdx = ((idx % n) + n) % n;
     main.onerror = () => { main.onerror = null; main.src = placeholderImg(p.code); };
-    main.src = imgs[state.galleryIdx];
+    main.src = renderImgUrl(imgs[state.galleryIdx]);
     main.alt = `${p.name} – ảnh ${state.galleryIdx + 1}/${n}`;
 
     const multi = n > 1;
@@ -450,7 +536,7 @@
       return;
     }
     wrap.innerHTML = imgs
-      .map((u, i) => `<img src="${esc(u)}" data-idx="${i}" class="${i === 0 ? "active" : ""}" alt="${esc(p.name)} ${i + 1}" loading="lazy">`)
+      .map((u, i) => `<img src="${esc(renderImgUrl(u))}" data-idx="${i}" class="${i === 0 ? "active" : ""}" alt="${esc(p.name)} ${i + 1}" loading="lazy">`)
       .join("");
   }
 
@@ -506,20 +592,32 @@
   }
 
   // ---------- Modal chi tiết ----------
+  function findProductByCode(code) {
+    const raw = norm(code);
+    if (!raw) return null;
+    const key = canonicalCodeKey(raw);
+    return state.all.find((x) => x.code === raw || x.codeKey === key) || null;
+  }
+
   function openModal(code, pushHash = true) {
-    const p = state.all.find((x) => x.code === code);
+    const p = findProductByCode(code);
     if (!p) return;
     state.current = p;
     state.selectedSize = "";
     const token = ++state.galleryToken;
 
-    // Hiện tạm ảnh bìa (hoặc kết quả cache) ngay khi mở modal
-    const cached = p.externalImages.length ? p.externalImages : state.galleryCache.get(p.code);
-    state.gallery = cached ? cached.slice() : (p.coverUrl ? [p.coverUrl] : []);
+    // Nếu đã có link ngoài hoặc có trong manifest.json / cache phiên: hiển thị chính xác ngay lập tức, KHÔNG dò 5 ảnh gây 404!
+    const known = p.externalImages.length
+      ? p.externalImages
+      : p.manifestImages.length
+        ? p.manifestImages
+        : state.galleryCache.get(p.codeKey);
+
+    state.gallery = known ? known.slice() : (p.coverUrl ? [p.coverUrl] : []);
     state.galleryIdx = 0;
     renderGalleryThumbs(state.gallery, p);
     setGalleryIndex(0);
-    if (!cached) $("#mDlBox").classList.add("hidden");
+    if (!known) $("#mDlBox").classList.add("hidden");
 
     $("#mCategory").textContent = p.category;
     $("#mTitle").textContent = p.name;
@@ -543,8 +641,8 @@
     document.body.style.overflow = "hidden";
     if (pushHash) history.replaceState(null, "", "#" + encodeURIComponent(p.code));
 
-    // Tự dò tối đa 5 ảnh (<Mã>a.jpg .. <Mã>e.jpg)
-    if (!cached) {
+    // Chỉ tự dò <Mã>a.jpg .. <Mã>e.jpg khi mã này CHƯA có trong manifest.json
+    if (!known) {
       resolveGalleryImages(p).then((imgs) => {
         if (state.galleryToken !== token || state.current !== p) return;
         state.gallery = imgs;
@@ -563,7 +661,7 @@
 
   function openFromHash() {
     const code = decodeURIComponent(location.hash.slice(1));
-    if (code && state.all.some((p) => p.code === code)) openModal(code, false);
+    if (code && findProductByCode(code)) openModal(code, false);
   }
 
   // ---------- Nội dung đơn ----------
@@ -631,11 +729,15 @@
       $("#oTitle").textContent = "Đặt hàng";
       box.classList.remove("hidden");
       const oImg = $("#oImg");
-      const firstGallery = state.current === product && state.gallery.length ? state.gallery[0] : "";
-      oImg.dataset.fb = firstGallery ? "" : (product.coverFallback || "");
+      const firstGallery = state.current === product && state.gallery.length
+        ? state.gallery[0]
+        : (product.manifestImages[0] || "");
+      oImg.dataset.fb = firstGallery ? "" : (product.coverFallback ? renderImgUrl(product.coverFallback) : "");
       oImg.dataset.code = product.code;
       oImg.onerror = function () { window.__imgFallback(this); };
-      oImg.src = firstGallery || product.coverUrl || placeholderImg(product.code);
+      oImg.src = firstGallery
+        ? renderImgUrl(firstGallery)
+        : (product.coverUrl ? renderImgUrl(product.coverUrl) : placeholderImg(product.code));
       $("#oName").textContent = product.name;
       $("#oCode").textContent = product.code;
       $("#oPrice").textContent = formatPrice(product.price);

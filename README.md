@@ -4,10 +4,13 @@ Không cần build, đẩy thẳng lên GitHub Pages là chạy.
 
 ## Cấu trúc
 ```
-index.html   – giao diện
-style.css    – giao diện responsive
-config.js    – ⚙️ THÔNG TIN SHOP (chỉ cần sửa file này)
-app.js       – logic: tải API, lọc, tìm kiếm, modal, chốt đơn Zalo
+index.html        – giao diện
+style.css         – giao diện responsive
+config.js         – ⚙️ THÔNG TIN SHOP (chỉ cần sửa file này)
+app.js            – logic: tải API, manifest ảnh, lọc, tìm kiếm, gallery, chốt đơn
+images/           – thư mục chứa ảnh sản phẩm + images/manifest.json
+sync_images.py    – script tự động chuẩn hóa tên, nén JPEG <=1200px & xuất manifest.json
+cap-nhat-anh.bat  – bấm đúp trên Windows để chạy sync_images.py
 ```
 
 ## 1. Cấu hình
@@ -19,7 +22,7 @@ Hàng tiêu đề: `Mã | Tên mẫu giày | Hãng / Loại | Giá (VNĐ) | S36 
 
 - **S36…S44**: số lượng tồn từng size (0 = hết size đó). Web tự nhận mọi cột dạng `/^S\d+$/`.
 - **Trạng thái**: `Đang bán` (hiển thị) · `Hết hàng` (hiện nhãn hết hàng) · `Ẩn` / `Ngừng bán` (ẩn khỏi web).
-- **Link ảnh**: 1 hoặc nhiều link (cách nhau bằng dấu phẩy/xuống dòng), hỗ trợ link Google Drive.
+- **Ảnh sản phẩm (`images/`)**: Bỏ ảnh vào thư mục `images/` theo mã giày (ví dụ `G01a`, `G01b`…, `g011a.png`, `G07D.webp`, không cần lo hoa/thường hay số lượng 1–5+ ảnh), sau đó bấm đúp **`cap-nhat-anh.bat`**. Script tự chuẩn hóa về `<MÃ><a..z>.jpg` (`1200px`, ~82% JPEG), lưu bản gốc backup ra ngoài repo, và cập nhật `images/manifest.json` để web nhận tự động (không phát sinh lỗi 404). Cột `Link ảnh` trên Sheet có thể để trống (chỉ dùng nếu muốn trỏ tới link `https://` bên ngoài).
 
 ### API_URL
 - **Link Google Sheets** (đang dùng): web chỉ ĐỌC được sản phẩm (sheet phải chia sẻ "Bất kỳ ai có đường liên kết"). Form đặt hàng chưa gửi được.
