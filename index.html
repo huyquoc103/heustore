@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HeuStore – Catalog giày</title>
+  <meta name="description" content="HeuStore – Kho giày đa dạng mẫu giá rẻ. Chọn mẫu, chọn size, chốt nhanh và theo dõi đơn qua Zalo, Facebook." />
+  <link rel="icon" type="image/jpeg" href="logo.jpg" />
+  <link rel="apple-touch-icon" href="logo.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css?v=10" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#" class="brand">
+        <img src="logo.jpg" alt="HeuStore" class="brand-logo" />
+        <span>
+          <strong id="shopName">Shop</strong>
+          <small id="shopSlogan"></small>
+        </span>
+      </a>
+      <div class="header-actions">
+        <button id="headerContact" class="btn btn-outline btn-sm" type="button">✉️ Nhắn tin</button>
+        <a id="headerZalo" class="btn btn-zalo btn-sm" target="_blank" rel="noopener">Chat Zalo</a>
+      </div>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="container">
+      <h1>Tìm đôi giày <span>ưng ý</span></h1>
+      <p>Chọn mẫu, chọn size, chốt nhanh và theo dõi đơn qua Zalo, Facebook.</p>
+      <div class="search-box">
+        <input id="searchInput" type="search" placeholder="Tìm theo tên hoặc mã (VD: G001)..." autocomplete="off" />
+      </div>
+    </div>
+  </section>
+
+  <main class="container">
+    <div class="toolbar">
+      <div id="categoryChips" class="chips" role="tablist"></div>
+      <div class="filters">
+        <select id="sizeFilter" aria-label="Lọc theo size"><option value="">Tất cả size</option></select>
+        <select id="priceFilter" aria-label="Lọc theo giá">
+          <option value="">Mọi mức giá</option>
+          <option value="0-300000">Dưới 300k</option>
+          <option value="300000-550001">300k – 550k</option>
+          <option value="550001-999999999">Trên 550k</option>
+        </select>
+        <select id="sortSelect" aria-label="Sắp xếp">
+          <option value="default">Mặc định</option>
+          <option value="price-asc">Giá tăng dần</option>
+          <option value="price-desc">Giá giảm dần</option>
+          <option value="name-asc">Tên A → Z</option>
+        </select>
+        <label class="check"><input type="checkbox" id="inStockOnly" /> Còn hàng</label>
+      </div>
+    </div>
+
+    <p id="resultInfo" class="result-info"></p>
+    <div id="productGrid" class="grid" aria-live="polite"></div>
+    <div id="emptyState" class="empty hidden">
+      <p>😕 Không tìm thấy sản phẩm phù hợp.</p>
+      <button id="resetFilters" class="btn btn-outline">Xoá bộ lọc</button>
+    </div>
+    <div id="errorState" class="empty hidden">
+      <p>⚠️ Không tải được dữ liệu sản phẩm.</p>
+      <button id="retryBtn" class="btn btn-outline">Thử lại</button>
+    </div>
+    <div class="load-more-wrap">
+      <button id="loadMoreBtn" class="btn btn-outline hidden">Xem thêm</button>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong id="footerName"></strong>
+        <p id="footerSlogan"></p>
+      </div>
+      <div class="footer-contact">
+        <a id="footerZalo" target="_blank" rel="noopener"></a>
+        <a id="footerMessenger" target="_blank" rel="noopener"></a>
+        <a id="footerEmail"></a>
+      </div>
+    </div>
+    <p class="copy">© <span id="year"></span> <span id="copyName"></span>. All rights reserved.</p>
+  </footer>
+
+  <!-- Modal chi tiết -->
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-box">
+      <button class="modal-close" data-close aria-label="Đóng">✕</button>
+      <div class="modal-body">
+        <div class="m-gallery">
+          <div class="m-stage" id="mStage">
+            <img id="mImage" alt="" />
+            <button type="button" id="mPrev" class="g-arrow g-prev hidden" aria-label="Ảnh trước">‹</button>
+            <button type="button" id="mNext" class="g-arrow g-next hidden" aria-label="Ảnh tiếp theo">›</button>
+            <span id="mCounter" class="g-counter hidden"></span>
+          </div>
+          <div id="mThumbs" class="m-thumbs"></div>
+          <div id="mDlBox" class="m-dl-box hidden">
+            <div class="m-dl-row">
+              <button type="button" id="dlAllBtn" class="btn btn-brown-dark btn-sm">⬇️ Tải từng ảnh rời</button>
+              <button type="button" id="dlOneBtn" class="btn btn-brown-dark btn-sm">💾 Tải ảnh đang xem</button>
+            </div>
+          </div>
+        </div>
+        <div class="m-info">
+          <span id="mCategory" class="badge"></span>
+          <h2 id="mTitle"></h2>
+          <p class="m-code">Mã: <b id="mCode"></b></p>
+          <p id="mPrice" class="m-price"></p>
+          <p id="mStock" class="m-stock"></p>
+          <p id="mDesc" class="m-desc"></p>
+          <h4>Chọn size</h4>
+          <div id="mSizes" class="sizes"></div>
+          <p id="mSizeHint" class="hint"></p>
+          <div class="qty">
+            <span>Số lượng</span>
+            <button type="button" id="qtyMinus">−</button>
+            <input id="qtyInput" type="number" min="1" value="1" />
+            <button type="button" id="qtyPlus">+</button>
+          </div>
+          <button id="orderBtn" class="btn btn-primary btn-block">📝 Đặt hàng / Nhắn tin</button>
+          <button id="zaloQuickBtn" class="btn btn-zalo btn-block">💬 Nhắn Zalo chốt nhanh</button>
+          <p class="hint small">Chốt nhanh qua Zalo: nội dung đơn được <b>tự động sao chép</b>, bạn chỉ cần dán vào khung chat.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Popup Đặt hàng / Nhắn tin -->
+  <div id="orderModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="oTitle">
+    <div class="modal-backdrop" data-close-order></div>
+    <div class="modal-box order-box">
+      <button class="modal-close" data-close-order aria-label="Đóng">✕</button>
+
+      <form id="orderForm" class="order-form" novalidate>
+        <h2 id="oTitle">Đặt hàng / Nhắn tin</h2>
+
+        <div id="oProduct" class="o-product hidden">
+          <img id="oImg" alt="" />
+          <div>
+            <b id="oName"></b>
+            <span>Mã: <b id="oCode"></b> · <b id="oPrice" class="o-price"></b></span>
+            <label class="o-size">Size:
+              <select id="oSize"></select>
+            </label>
+          </div>
+        </div>
+
+        <label class="field">
+          <span>Tên của bạn <i>*</i></span>
+          <input name="tenKhach" id="fName" type="text" maxlength="80" autocomplete="name" placeholder="VD: Nguyễn Văn A" />
+        </label>
+        <label class="field">
+          <span>SĐT / Zalo <i>*</i></span>
+          <input name="sdtZalo" id="fPhone" type="tel" maxlength="15" autocomplete="tel" inputmode="tel" placeholder="09xx xxx xxx" />
+        </label>
+        <label class="field">
+          <span>Tin nhắn / Ghi chú</span>
+          <textarea name="tinNhan" id="fMsg" rows="3" maxlength="1000" placeholder="Địa chỉ giao hàng, câu hỏi về size, màu..."></textarea>
+        </label>
+
+        <!-- Honeypot chống spam: người thật không nhìn thấy ô này -->
+        <div class="hp" aria-hidden="true">
+          <label>Website <input name="website" id="fWebsite" type="text" tabindex="-1" autocomplete="off" /></label>
+        </div>
+
+        <p id="oError" class="form-error hidden"></p>
+        <button id="oSubmit" type="submit" class="btn btn-primary btn-block">Gửi đơn / tin nhắn</button>
+      </form>
+
+      <div id="orderSuccess" class="order-success hidden">
+        <div class="success-icon">✅</div>
+        <h2>Gửi thành công!</h2>
+        <p>Cảm ơn bạn, shop sẽ liên hệ lại sớm nhất. Muốn được xử lý ngay, hãy nhắn Zalo cho shop nhé.</p>
+        <pre id="oSummary" class="o-summary"></pre>
+        <button id="copyOrderBtn" type="button" class="btn btn-outline btn-block">📋 Sao chép nội dung đơn</button>
+        <div class="success-actions">
+          <a id="successZaloBtn" class="btn btn-zalo" target="_blank" rel="noopener">💬 Nhắn Zalo chốt nhanh</a>
+          <a id="successMessengerBtn" class="btn btn-messenger" target="_blank" rel="noopener">Nhắn Messenger</a>
+        </div>
+        <button type="button" class="btn btn-link btn-block" data-close-order>Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <div class="float-group">
+    <a id="floatMessenger" class="float-btn float-messenger" target="_blank" rel="noopener" aria-label="Nhắn Messenger" title="Nhắn Messenger">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
+        <path d="M12 2C6.477 2 2 6.145 2 11.243c0 2.907 1.454 5.5 3.727 7.195V22l3.405-1.869c.909.252 1.871.388 2.868.388 5.523 0 10-4.145 10-9.276S17.523 2 12 2zm1.003 12.444l-2.548-2.718-4.97 2.718 5.467-5.804 2.61 2.718 4.908-2.718-5.467 5.804z"/>
+      </svg>
+    </a>
+    <a id="floatZalo" class="float-btn float-zalo" target="_blank" rel="noopener" aria-label="Chat Zalo" title="Chat Zalo">Zalo</a>
+  </div>
+
+  <script src="config.js?v=10"></script>
+  <script src="app.js?v=10"></script>
+</body>
+</html>
