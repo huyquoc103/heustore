@@ -5,7 +5,7 @@ window.SHOP_CONFIG = {
   SHOP_NAME: "HeuStore",
   SLOGAN: "Kho giày đa dạng mẫu giá rẻ",
   ZALO_PHONE: "0383016467",                 // chỉ gồm số
-  MESSENGER_URL: "https://www.facebook.com/jiba.maico", // link Facebook / Messenger chốt đơn
+  MESSENGER_URL: "https://www.facebook.com/huyquocstore", // link Facebook / Messenger chốt đơn
   EMAIL: "nguyenquochuy10327@gmail.com",
 
   // API_URL chấp nhận 2 loại link:
