@@ -43,10 +43,10 @@ button, input, select { font: inherit; }
 .btn-outline:hover { border-color: var(--primary); }
 
 /* Hero */
-.hero { background: linear-gradient(135deg, #281b15, #573d2e); color: #faf8f5; padding: 52px 0 60px; text-align: center; }
-.hero h1 { font-size: clamp(28px, 5vw, 42px); font-weight: 600; letter-spacing: .01em; }
+.hero { background: linear-gradient(135deg, #281b15, #573d2e); color: #faf8f5; padding: 44px 0 54px; text-align: center; }
+.hero h1 { font-size: clamp(20px, 3vw, 32px); font-weight: 600; line-height: 1.38; letter-spacing: .01em; max-width: 780px; margin: 0 auto; text-wrap: balance; }
 .hero h1 span { color: var(--sand); }
-.hero p { color: #e8ddd3; margin-top: 8px; letter-spacing: .01em; }
+.hero p { color: #e8ddd3; margin-top: 10px; font-size: clamp(14px, 1.5vw, 16px); letter-spacing: .01em; }
 .search-box { max-width: 560px; margin: 24px auto 0; }
 .search-box input { width: 100%; padding: 14px 20px; border-radius: 999px; border: 0; font-size: 16px; outline: none; box-shadow: var(--shadow); }
 
@@ -189,6 +189,8 @@ button, input, select { font: inherit; }
 .success-actions .btn { padding: 11px 12px; font-size: 14px; }
 
 @media (max-width: 720px) {
+  .hero { padding: 34px 0 46px; }
+  .hero h1 { font-size: clamp(19px, 5vw, 23px); line-height: 1.42; max-width: 96%; }
   .brand-logo { width: 38px; height: 38px; }
   .brand strong { font-size: 18px; }
   .success-actions { grid-template-columns: 1fr; }

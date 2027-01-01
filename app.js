@@ -23,7 +23,7 @@
     category: "",
     size: "",
     price: "",
-    sort: "default",
+    sort: "price-asc",
     query: "",
     inStockOnly: false,
     current: null,       // sản phẩm đang xem
@@ -423,7 +423,7 @@
       "price-desc": (a, b) => b.price - a.price,
       "name-asc": (a, b) => a.name.localeCompare(b.name, "vi")
     };
-    list = list.slice().sort(sorters[state.sort] || ((a, b) => b.inStock - a.inStock));
+    list = list.slice().sort(sorters[state.sort] || sorters["price-asc"]);
 
     state.filtered = list;
     state.shown = 0;
@@ -890,9 +890,9 @@
     $("#loadMoreBtn").addEventListener("click", renderMore);
     $("#retryBtn").addEventListener("click", () => { localStorage.removeItem(CACHE_KEY); loadProducts(); });
     $("#resetFilters").addEventListener("click", () => {
-      Object.assign(state, { category: "", size: "", price: "", sort: "default", query: "", inStockOnly: false });
+      Object.assign(state, { category: "", size: "", price: "", sort: "price-asc", query: "", inStockOnly: false });
       $("#searchInput").value = ""; $("#sizeFilter").value = ""; $("#priceFilter").value = "";
-      $("#sortSelect").value = "default"; $("#inStockOnly").checked = false;
+      $("#sortSelect").value = "price-asc"; $("#inStockOnly").checked = false;
       document.querySelectorAll(".chip").forEach((c) => c.classList.toggle("active", c.dataset.cat === ""));
       applyFilters();
     });
