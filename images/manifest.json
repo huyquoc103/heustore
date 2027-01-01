@@ -154,5 +154,89 @@
   ],
   "G28": [
     "images/G28a.jpg"
+  ],
+  "G29": [
+    "images/G29a.jpg",
+    "images/G29b.jpg",
+    "images/G29c.jpg",
+    "images/G29d.jpg"
+  ],
+  "G30": [
+    "images/G30a.jpg",
+    "images/G30b.jpg",
+    "images/G30c.jpg",
+    "images/G30d.jpg"
+  ],
+  "G31": [
+    "images/G31a.jpg",
+    "images/G31b.jpg",
+    "images/G31c.jpg",
+    "images/G31d.jpg"
+  ],
+  "G32": [
+    "images/G32a.jpg",
+    "images/G32b.jpg",
+    "images/G32c.jpg",
+    "images/G32d.jpg",
+    "images/G32e.jpg"
+  ],
+  "G33": [
+    "images/G33a.jpg",
+    "images/G33b.jpg",
+    "images/G33c.jpg",
+    "images/G33d.jpg"
+  ],
+  "G34": [
+    "images/G34a.jpg",
+    "images/G34b.jpg",
+    "images/G34c.jpg"
+  ],
+  "G35": [
+    "images/G35a.jpg"
+  ],
+  "G36": [
+    "images/G36a.jpg",
+    "images/G36b.jpg",
+    "images/G36c.jpg",
+    "images/G36d.jpg"
+  ],
+  "G37": [
+    "images/G37a.jpg",
+    "images/G37b.jpg",
+    "images/G37c.jpg",
+    "images/G37d.jpg"
+  ],
+  "G38": [
+    "images/G38a.jpg"
+  ],
+  "G39": [
+    "images/G39a.jpg"
+  ],
+  "G40": [
+    "images/G40a.jpg"
+  ],
+  "G41": [
+    "images/G41a.jpg"
+  ],
+  "G42": [
+    "images/G42a.jpg"
+  ],
+  "G43": [
+    "images/G43a.jpg"
+  ],
+  "G44": [
+    "images/G44a.jpg"
+  ],
+  "G45": [
+    "images/G45a.jpg"
+  ],
+  "G46": [
+    "images/G46a.jpg"
+  ],
+  "G47": [
+    "images/G47a.jpg"
+  ],
+  "G48": [
+    "images/G48a.jpg"
   ]
 }

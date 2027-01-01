@@ -458,13 +458,16 @@
 
   // ---------- Bộ lọc ----------
   function buildFilters() {
-    const cats = [...new Set(state.all.map((p) => p.category))].sort((a, b) => a.localeCompare(b, "vi"));
+    const counts = new Map();
+    state.all.forEach((p) => counts.set(p.category, (counts.get(p.category) || 0) + 1));
+    const cats = [...counts.keys()].sort((a, b) => {
+      const diff = counts.get(b) - counts.get(a);
+      return diff !== 0 ? diff : a.localeCompare(b, "vi", { numeric: true });
+    });
     const chips = $("#categoryChips");
     chips.innerHTML = [`<button class="chip" data-cat="">Tất cả (${state.all.length})</button>`]
-      .concat(cats.map((c) => {
-        const n = state.all.filter((p) => p.category === c).length;
-        return `<button class="chip" data-cat="${esc(c)}">${esc(c)} (${n})</button>`;
-      })).join("");
+      .concat(cats.map((c) => `<button class="chip" data-cat="${esc(c)}">${esc(c)} (${counts.get(c)})</button>`))
+      .join("");
     if (state.category && !cats.includes(state.category)) state.category = "";
     chips.querySelectorAll(".chip").forEach((b) => b.classList.toggle("active", b.dataset.cat === state.category));
 
