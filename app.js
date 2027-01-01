@@ -7,7 +7,7 @@
 
   const CFG = window.SHOP_CONFIG || {};
   const PAGE_SIZE = CFG.PAGE_SIZE || 24;
-  const CACHE_KEY = "shoe_catalog_cache_v5";
+  const CACHE_KEY = "shoe_catalog_cache_v6";
   const IMAGE_DIR = String(CFG.IMAGE_DIR || "images").replace(/\/+$/, "");
   const IMAGE_MANIFEST = String(CFG.IMAGE_MANIFEST || `${IMAGE_DIR}/manifest.json`);
   const IMAGE_SUFFIXES = Array.isArray(CFG.IMAGE_SUFFIXES) && CFG.IMAGE_SUFFIXES.length
@@ -26,6 +26,8 @@
     sort: "price-asc",
     query: "",
     inStockOnly: false,
+    featuredOnly: false,
+    saleOnly: false,
     current: null,       // sản phẩm đang xem
     selectedSize: "",
     gallery: [],         // danh sách đường dẫn ảnh sạch (không gắn ?v=) để tải file đúng tên
@@ -226,9 +228,57 @@
   }
 
   function parseNumber(v) {
-    if (typeof v === "number") return v;
-    const n = parseInt(String(v ?? "").replace(/[^\d-]/g, ""), 10);
+    if (typeof v === "number") return isNaN(v) ? 0 : Math.round(v);
+    const noCents = String(v ?? "").trim().replace(/[.,]\d{1,2}(?!\d)/, "");
+    const digits = noCents.replace(/[^\d-]/g, "");
+    const n = parseInt(digits, 10);
     return isNaN(n) ? 0 : n;
+  }
+
+  // Đọc cột "Nổi bật" (hỗ trợ cả boolean Checkbox lẫn text: true, x, có, co, ghim, yes, 1)
+  function parseFeaturedFlag(v) {
+    if (v === true || v === 1) return true;
+    if (v === false || v === 0 || v === null || v === undefined) return false;
+    const s = fold(v);
+    return /^(true|x|co|ghim|yes|1)$/.test(s);
+  }
+
+  // Đọc cột "Sale" (hỗ trợ boolean Checkbox, số 1 / 0.2, text: true, x, có, co, sale, yes, 1, "-20%", "20%")
+  function parseSaleColumn(v) {
+    if (v === true || v === 1) return { flag: true, customPct: "" };
+    if (v === false || v === 0 || v === null || v === undefined) return { flag: false, customPct: "" };
+    if (typeof v === "number") {
+      if (isNaN(v) || v === 0) return { flag: false, customPct: "" };
+      // Ô định dạng % trên Google Sheets (VD: 20% -> 0.2, -20% -> -0.2)
+      if (Math.abs(v) > 0 && Math.abs(v) < 1) {
+        const pct = Math.round(Math.abs(v) * 100);
+        return { flag: pct >= 1, customPct: pct >= 1 ? `-${pct}%` : "" };
+      }
+      if (Math.abs(v) > 1 && Math.abs(v) < 100) {
+        return { flag: true, customPct: `-${Math.round(Math.abs(v))}%` };
+      }
+      return { flag: v > 0, customPct: "" };
+    }
+    const rawStr = norm(v);
+    const s = fold(rawStr);
+    if (!s || /^(false|0|khong|no|-)$/.test(s)) return { flag: false, customPct: "" };
+    const pm = rawStr.match(/-?\s*(\d{1,2}(?:[.,]\d+)?)\s*%/);
+    if (pm) {
+      const pct = Math.round(parseFloat(pm[1].replace(",", ".")));
+      return { flag: true, customPct: pct >= 1 ? `-${pct}%` : "" };
+    }
+    if (/^(true|x|co|sale|yes|1)$/.test(s)) return { flag: true, customPct: "" };
+    return { flag: false, customPct: "" };
+  }
+
+  function priceHTML(p) {
+    if (p.hasOrigPrice) {
+      return `<span class="price-sale">${formatPrice(p.price)}</span><s class="price-orig">${formatPrice(p.origPrice)}</s>`;
+    }
+    if (p.isSale && p.price > 0) {
+      return `<span class="price-sale">${formatPrice(p.price)}</span>`;
+    }
+    return formatPrice(p.price);
   }
 
   function normalizeItem(raw) {
@@ -259,6 +309,19 @@
     const coverUrl = externalImages[0] || manifestImages[0] || localCandidates[0] || coverFallback;
     const useLegacyFallback = !externalImages.length && !manifestImages.length;
 
+    const price = Math.max(0, parseNumber(pick(raw, ["Giá (VNĐ)"])));
+    const origPrice = Math.max(0, parseNumber(pick(raw, ["Giá gốc"])));
+    const featured = parseFeaturedFlag(pick(raw, ["Nổi bật"]));
+    const saleCol = parseSaleColumn(pick(raw, ["Sale"]));
+
+    // Quy tắc Sale:
+    // A: Có Giá gốc > 0 và Giá gốc > Giá (VNĐ) -> tính % giảm (chỉ hiện % nếu >= 1%)
+    // B: Không có Giá gốc hợp lệ nhưng cột Sale được đánh dấu -> vẫn là sản phẩm Sale
+    const hasOrigPrice = origPrice > 0 && price > 0 && origPrice > price;
+    const discountPct = hasOrigPrice ? Math.round(((origPrice - price) / origPrice) * 100) : 0;
+    const isSale = hasOrigPrice || saleCol.flag;
+    const salePctText = discountPct >= 1 ? `-${discountPct}%` : (saleCol.customPct || "");
+
     const sizeTotal = sizes.reduce((t, s) => t + Math.max(0, s.stock), 0);
     const totalRaw = pick(raw, ["Tổng tồn"]);
     const total = totalRaw === "" ? sizeTotal : parseNumber(totalRaw);
@@ -273,7 +336,13 @@
       codeKey,
       name: norm(pick(raw, ["Tên mẫu giày"])) || "Mẫu giày " + code,
       category: norm(pick(raw, ["Hãng / Loại"])) || "Khác",
-      price: parseNumber(pick(raw, ["Giá (VNĐ)"])),
+      price,
+      origPrice,
+      hasOrigPrice,
+      featured,
+      isSale,
+      discountPct,
+      salePctText,
       externalImages,
       manifestImages,
       localCandidates,
@@ -415,6 +484,8 @@
       if (state.price && (p.price < min || p.price >= max)) return false;
       if (state.size && !p.sizes.some((s) => s.size === state.size && s.available)) return false;
       if (state.inStockOnly && !p.inStock) return false;
+      if (state.featuredOnly && !p.featured) return false;
+      if (state.saleOnly && !p.isSale) return false;
       return true;
     });
 
@@ -423,7 +494,12 @@
       "price-desc": (a, b) => b.price - a.price,
       "name-asc": (a, b) => a.name.localeCompare(b.name, "vi")
     };
-    list = list.slice().sort(sorters[state.sort] || sorters["price-asc"]);
+    const baseSort = sorters[state.sort] || sorters["price-asc"];
+    // Luôn ưu tiên sản phẩm Nổi bật lên đầu, bên trong mỗi nhóm sắp xếp theo tuỳ chọn hiện tại
+    list = list.slice().sort((a, b) => {
+      if (a.featured !== b.featured) return a.featured ? -1 : 1;
+      return baseSort(a, b);
+    });
 
     state.filtered = list;
     state.shown = 0;
@@ -436,18 +512,28 @@
     const img = p.coverUrl ? renderImgUrl(p.coverUrl) : placeholderImg(p.code);
     const fbAttr = p.coverFallback ? ` data-fb="${esc(renderImgUrl(p.coverFallback))}"` : "";
     const sizes = p.sizes.map((s) => `<span class="${s.available ? "ok" : ""}">${esc(s.size)}</span>`).join("");
+    const saleBadge = p.isSale
+      ? (p.salePctText
+          ? `<span class="card-badge-sale has-pct"><span class="sale-word">SALE </span>${esc(p.salePctText)}</span>`
+          : `<span class="card-badge-sale">SALE</span>`)
+      : "";
+    const featuredBadge = p.featured
+      ? `<span class="card-badge-featured">★ Nổi bật</span>`
+      : "";
     return `
-      <article class="card" data-code="${esc(p.code)}" tabindex="0">
-        <div class="card-img">
+      <article class="card${p.featured ? " is-featured" : ""}" data-code="${esc(p.code)}" tabindex="0">
+        <div class="card-img${p.isSale ? " has-sale" : ""}">
           <img src="${esc(img)}"${fbAttr} data-code="${esc(p.code)}" alt="${esc(p.name)}" loading="lazy" decoding="async" onerror="window.__imgFallback(this)">
           <span class="tag">${esc(p.category)}</span>
+          ${saleBadge}
+          ${featuredBadge}
           ${p.inStock ? "" : `<div class="soldout">HẾT HÀNG</div>`}
         </div>
         <div class="card-body">
           <span class="card-code">${esc(p.code)}</span>
           <h3 class="card-title">${esc(p.name)}</h3>
           <div class="card-sizes">${sizes}</div>
-          <div class="card-price">${formatPrice(p.price)}</div>
+          <div class="card-price">${priceHTML(p)}</div>
         </div>
       </article>`;
   }
@@ -620,9 +706,17 @@
     if (!known) $("#mDlBox").classList.add("hidden");
 
     $("#mCategory").textContent = p.category;
+    $("#mFeaturedBadge").classList.toggle("hidden", !p.featured);
+    const mSale = $("#mSaleBadge");
+    if (p.isSale) {
+      mSale.textContent = p.salePctText ? `SALE ${p.salePctText}` : "SALE";
+      mSale.classList.remove("hidden");
+    } else {
+      mSale.classList.add("hidden");
+    }
     $("#mTitle").textContent = p.name;
     $("#mCode").textContent = p.code;
-    $("#mPrice").textContent = formatPrice(p.price);
+    $("#mPrice").innerHTML = priceHTML(p);
     const stockEl = $("#mStock");
     stockEl.textContent = p.inStock
       ? `● ${p.statusText || "Còn hàng"}${p.total > 0 ? ` · Tổng tồn: ${p.total} đôi` : ""}`
@@ -740,7 +834,7 @@
         : (product.coverUrl ? renderImgUrl(product.coverUrl) : placeholderImg(product.code));
       $("#oName").textContent = product.name;
       $("#oCode").textContent = product.code;
-      $("#oPrice").textContent = formatPrice(product.price);
+      $("#oPrice").innerHTML = priceHTML(product);
       const avail = product.sizes.filter((s) => s.available);
       $("#oSize").innerHTML = `<option value="">Cần tư vấn</option>` +
         avail.map((s) => `<option value="${esc(s.size)}">${esc(s.size)}</option>`).join("");
@@ -887,12 +981,18 @@
     $("#priceFilter").addEventListener("change", (e) => { state.price = e.target.value; applyFilters(); });
     $("#sortSelect").addEventListener("change", (e) => { state.sort = e.target.value; applyFilters(); });
     $("#inStockOnly").addEventListener("change", (e) => { state.inStockOnly = e.target.checked; applyFilters(); });
+    $("#featuredOnly").addEventListener("change", (e) => { state.featuredOnly = e.target.checked; applyFilters(); });
+    $("#saleOnly").addEventListener("change", (e) => { state.saleOnly = e.target.checked; applyFilters(); });
     $("#loadMoreBtn").addEventListener("click", renderMore);
     $("#retryBtn").addEventListener("click", () => { localStorage.removeItem(CACHE_KEY); loadProducts(); });
     $("#resetFilters").addEventListener("click", () => {
-      Object.assign(state, { category: "", size: "", price: "", sort: "price-asc", query: "", inStockOnly: false });
+      Object.assign(state, {
+        category: "", size: "", price: "", sort: "price-asc", query: "",
+        inStockOnly: false, featuredOnly: false, saleOnly: false
+      });
       $("#searchInput").value = ""; $("#sizeFilter").value = ""; $("#priceFilter").value = "";
-      $("#sortSelect").value = "price-asc"; $("#inStockOnly").checked = false;
+      $("#sortSelect").value = "price-asc";
+      $("#inStockOnly").checked = false; $("#featuredOnly").checked = false; $("#saleOnly").checked = false;
       document.querySelectorAll(".chip").forEach((c) => c.classList.toggle("active", c.dataset.cat === ""));
       applyFilters();
     });
@@ -977,11 +1077,16 @@
     const names = ["Air Street", "Classic Oxford", "Runner Pro", "Summer Breeze", "Urban Boot", "Cloud Walk", "Derby Lux", "Speed X", "Canvas Low", "Chelsea"];
     const colors = ["Đen", "Trắng", "Nâu", "Xám", "Kem", "Xanh navy"];
     return Array.from({ length: 100 }, (_, i) => {
+      const price = 350000 + ((i * 137) % 30) * 70000;
+      const isSaleDemo = i % 4 === 0;
       const item = {
         "Mã": "G" + String(i + 1).padStart(3, "0"),
         "Tên mẫu giày": `${names[i % names.length]} ${colors[i % colors.length]}`,
         "Hãng / Loại": cats[i % cats.length],
-        "Giá (VNĐ)": 350000 + ((i * 137) % 30) * 70000
+        "Giá (VNĐ)": price,
+        "Giá gốc": isSaleDemo ? price + 150000 : "",
+        "Nổi bật": i < 4 ? "x" : "",
+        "Sale": i % 7 === 0 ? "x" : ""
       };
       let t = 0;
       for (let s = 36; s <= 44; s++) { item["S" + s] = (i * s) % 4; t += item["S" + s]; }
