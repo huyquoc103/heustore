@@ -948,17 +948,20 @@
     $("#shopSlogan").textContent = slogan;
     $("#footerSlogan").textContent = slogan;
     $("#year").textContent = new Date().getFullYear();
-    ["#headerZalo", "#footerZalo", "#floatZalo", "#successZaloBtn"].forEach((s) => ($(s).href = zaloLink()));
+    ["#footerZalo", "#floatZalo", "#successZaloBtn"].forEach((s) => {
+      const el = $(s);
+      if (el) el.href = zaloLink();
+    });
     $("#footerZalo").textContent = "💬 Zalo: " + (CFG.ZALO_PHONE || "");
     const messengerUrl = isPlaceholder(CFG.MESSENGER_URL) ? "" : norm(CFG.MESSENGER_URL);
     if (messengerUrl) {
-      ["#floatMessenger", "#successMessengerBtn", "#footerMessenger"].forEach((s) => {
+      ["#headerMessenger", "#floatMessenger", "#successMessengerBtn", "#footerMessenger"].forEach((s) => {
         const el = $(s);
         if (el) el.href = messengerUrl;
       });
       $("#footerMessenger").textContent = "📘 Facebook / Messenger";
     } else {
-      ["#floatMessenger", "#successMessengerBtn", "#footerMessenger"].forEach((s) => {
+      ["#headerMessenger", "#floatMessenger", "#successMessengerBtn", "#footerMessenger"].forEach((s) => {
         const el = $(s);
         if (el) el.classList.add("hidden");
       });

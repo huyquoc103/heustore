@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=16" />
+  <link rel="stylesheet" href="style.css?v=18" />
 </head>
 <body>
   <header class="site-header">
@@ -23,8 +23,20 @@
         </span>
       </a>
       <div class="header-actions">
-        <button id="headerContact" class="btn btn-outline btn-sm" type="button">✉️ Nhắn tin</button>
-        <a id="headerZalo" class="btn btn-zalo btn-sm" target="_blank" rel="noopener">Chat Zalo</a>
+        <button id="headerContact" class="btn btn-header-cta btn-sm" type="button">
+          <svg class="btn-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/>
+            <line x1="3" y1="6" x2="21" y2="6"/>
+            <path d="M16 10a4 4 0 0 1-8 0"/>
+          </svg>
+          <span>Đặt hàng ngay</span>
+        </button>
+        <a id="headerMessenger" class="btn btn-header-mess btn-sm" target="_blank" rel="noopener">
+          <svg class="btn-ico" viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
+            <path d="M12 2C6.477 2 2 6.145 2 11.243c0 2.907 1.454 5.5 3.727 7.195V22l3.405-1.869c.909.252 1.871.388 2.868.388 5.523 0 10-4.145 10-9.276S17.523 2 12 2zm1.003 12.444l-2.548-2.718-4.97 2.718 5.467-5.804 2.61 2.718 4.908-2.718-5.467 5.804z"/>
+          </svg>
+          <span>Chat Mess</span>
+        </a>
       </div>
     </div>
   </header>
@@ -210,7 +222,7 @@
     <a id="floatZalo" class="float-btn float-zalo" target="_blank" rel="noopener" aria-label="Chat Zalo" title="Chat Zalo">Zalo</a>
   </div>
 
-  <script src="config.js?v=16"></script>
-  <script src="app.js?v=16"></script>
+  <script src="config.js?v=18"></script>
+  <script src="app.js?v=18"></script>
 </body>
 </html>
