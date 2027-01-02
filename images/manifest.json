@@ -134,7 +134,8 @@
   "G24": [
     "images/G24a.jpg",
     "images/G24b.jpg",
-    "images/G24c.jpg"
+    "images/G24c.jpg",
+    "images/G24d.jpg"
   ],
   "G25": [
     "images/G25a.jpg",
@@ -238,5 +239,50 @@
   ],
   "G48": [
     "images/G48a.jpg"
+  ],
+  "G49": [
+    "images/G49a.jpg",
+    "images/G49b.jpg",
+    "images/G49c.jpg",
+    "images/G49d.jpg",
+    "images/G49e.jpg"
+  ],
+  "G50": [
+    "images/G50a.jpg",
+    "images/G50b.jpg",
+    "images/G50c.jpg",
+    "images/G50d.jpg",
+    "images/G50e.jpg"
+  ],
+  "G51": [
+    "images/G51a.jpg",
+    "images/G51b.jpg",
+    "images/G51c.jpg",
+    "images/G51d.jpg",
+    "images/G51e.jpg"
+  ],
+  "G52": [
+    "images/G52a.jpg",
+    "images/G52b.jpg",
+    "images/G52c.jpg"
+  ],
+  "G53": [
+    "images/G53a.jpg",
+    "images/G53b.jpg",
+    "images/G53c.jpg",
+    "images/G53d.jpg"
+  ],
+  "G54": [
+    "images/G54a.jpg",
+    "images/G54b.jpg",
+    "images/G54c.jpg",
+    "images/G54d.jpg",
+    "images/G54e.jpg"
+  ],
+  "G55": [
+    "images/G55a.jpg",
+    "images/G55b.jpg",
+    "images/G55c.jpg",
+    "images/G55e.jpg"
   ]
 }
